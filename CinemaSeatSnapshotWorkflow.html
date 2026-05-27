@@ -1,0 +1,935 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8" />
+<title>CinemaSeatSnapshotWorkflow – Review & Flow</title>
+<script src="https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.min.js"></script>
+<style>
+  :root {
+    --bg: #0f1419;
+    --panel: #1a1f2e;
+    --border: #2a3142;
+    --text: #e6e6e6;
+    --muted: #9aa3b2;
+    --accent: #4fc3f7;
+    --biz: #ba68c8;
+    --tech: #4fc3f7;
+    --rev: #66bb6a;
+    --warn: #ffb74d;
+    --error: #ef5350;
+    --ok: #66bb6a;
+    --code-bg: #0a0d14;
+  }
+  * { box-sizing: border-box; }
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: -apple-system, "Segoe UI", Roboto, sans-serif;
+    line-height: 1.6;
+    margin: 0;
+    padding: 32px;
+    max-width: 1200px;
+    margin-left: auto;
+    margin-right: auto;
+  }
+  h1 { color: var(--accent); border-bottom: 2px solid var(--border); padding-bottom: 8px; }
+  h2 { margin-top: 40px; }
+  h2.biz { color: var(--biz); }
+  h2.tech { color: var(--tech); }
+  h2.rev { color: var(--rev); }
+  h3 { color: #fff; margin-top: 28px; }
+  h4 { color: var(--muted); }
+  code {
+    background: var(--code-bg);
+    padding: 2px 6px;
+    border-radius: 3px;
+    font-family: "JetBrains Mono", Menlo, monospace;
+    font-size: 0.9em;
+    color: #ffd54f;
+  }
+  pre {
+    background: var(--code-bg);
+    padding: 16px;
+    border-radius: 6px;
+    border: 1px solid var(--border);
+    overflow-x: auto;
+    font-size: 0.85em;
+  }
+  pre code { background: none; padding: 0; color: var(--text); }
+  .panel {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 16px 24px;
+    margin: 16px 0;
+  }
+  .issue {
+    border-left: 4px solid var(--warn);
+    padding: 12px 20px;
+    margin: 12px 0;
+    background: var(--panel);
+    border-radius: 4px;
+  }
+  .issue.error { border-left-color: var(--error); }
+  .issue.ok { border-left-color: var(--ok); }
+  .issue h3 { margin-top: 0; }
+  .tag {
+    display: inline-block;
+    padding: 2px 8px;
+    border-radius: 3px;
+    font-size: 0.75em;
+    font-weight: bold;
+    margin-right: 8px;
+  }
+  .tag.bug { background: var(--error); color: #fff; }
+  .tag.warn { background: var(--warn); color: #000; }
+  .tag.info { background: var(--accent); color: #000; }
+  .tag.biz { background: var(--biz); color: #fff; }
+  .tag.tech { background: var(--tech); color: #000; }
+  .tag.rev { background: var(--rev); color: #000; }
+  .tag.new { background: #ff7043; color: #fff; }
+  table {
+    border-collapse: collapse;
+    width: 100%;
+    margin: 16px 0;
+    background: var(--panel);
+  }
+  th, td {
+    border: 1px solid var(--border);
+    padding: 8px 12px;
+    text-align: left;
+    vertical-align: top;
+  }
+  th { background: #232a3d; color: var(--accent); }
+  tr:nth-child(even) { background: #1d2333; }
+  .mermaid {
+    background: #fff;
+    border-radius: 8px;
+    padding: 16px;
+    margin: 16px 0;
+    overflow-x: auto;
+  }
+  ul li { margin: 4px 0; }
+  .file-ref {
+    font-family: "JetBrains Mono", Menlo, monospace;
+    font-size: 0.85em;
+    color: var(--muted);
+  }
+
+  /* TAB SYSTEM */
+  .tabs {
+    display: flex;
+    gap: 4px;
+    margin: 24px 0 0;
+    border-bottom: 2px solid var(--border);
+  }
+  .tab {
+    padding: 12px 28px;
+    cursor: pointer;
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-bottom: none;
+    border-radius: 6px 6px 0 0;
+    font-size: 1.05em;
+    font-weight: 600;
+    color: var(--muted);
+    transition: all 0.15s;
+    user-select: none;
+  }
+  .tab:hover { color: var(--text); }
+  .tab.active.biz {
+    color: #fff;
+    background: var(--biz);
+    border-color: var(--biz);
+  }
+  .tab.active.tech {
+    color: #000;
+    background: var(--tech);
+    border-color: var(--tech);
+  }
+  .tab.active.rev {
+    color: #000;
+    background: var(--rev);
+    border-color: var(--rev);
+  }
+  .tab-icon {
+    margin-right: 8px;
+    font-size: 1.1em;
+  }
+  .view { display: none; padding-top: 8px; }
+  .view.active { display: block; }
+
+  .summary-card {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 16px;
+    margin: 16px 0;
+  }
+  .summary-item {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 16px;
+  }
+  .summary-item .label {
+    color: var(--muted);
+    font-size: 0.85em;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+  }
+  .summary-item .value {
+    font-size: 1.4em;
+    color: var(--text);
+    margin-top: 4px;
+  }
+  .badge {
+    display: inline-block;
+    padding: 3px 10px;
+    border-radius: 12px;
+    font-size: 0.8em;
+    font-weight: 600;
+    margin-left: 6px;
+  }
+  .badge.high { background: var(--error); color: #fff; }
+  .badge.med  { background: var(--warn);  color: #000; }
+  .badge.low  { background: var(--ok);    color: #000; }
+</style>
+</head>
+<body>
+
+<h1>CinemaSeatSnapshotWorkflow – Review & Flow Documentation</h1>
+<p class="file-ref">Module: <code>cinema-service/cinema_tracking</code> · Reviewer: Audit · Date: 2026-05-27</p>
+
+<!-- ============================================================ -->
+<!-- TAB SWITCHER                                                  -->
+<!-- ============================================================ -->
+<div class="tabs">
+  <div class="tab biz active" data-view="business">
+    <span class="tab-icon">💼</span>Business View
+  </div>
+  <div class="tab tech" data-view="technical">
+    <span class="tab-icon">⚙️</span>Technical View
+  </div>
+  <div class="tab rev" data-view="revenue">
+    <span class="tab-icon">💰</span>Revenue Analysis
+    <span class="badge" style="background:#ff7043;color:#fff;font-size:0.7em;margin-left:6px;">NEW</span>
+  </div>
+</div>
+
+<!-- ============================================================ -->
+<!-- BUSINESS VIEW                                                 -->
+<!-- ============================================================ -->
+<div id="view-business" class="view active">
+
+  <h2 class="biz">1. Workflow này làm gì?</h2>
+  <div class="panel">
+    <p><strong>Tóm tắt 1 câu:</strong> Trước mỗi suất chiếu một khoảng thời gian xác định (2 giờ, 1 giờ, 45 phút, 30 phút, 15 phút, 5 phút), hệ thống tự động chụp “ảnh nhanh” trạng thái ghế để biết <em>còn bao nhiêu ghế trống, đã bán bao nhiêu, giá là bao nhiêu</em> – ở từng loại ghế (thường, VIP, ghế đôi, ghế ba…).</p>
+    <p><strong>Ai dùng dữ liệu này?</strong> Bộ phận analytics / business intelligence – để biết:</p>
+    <ul>
+      <li>Phim/rạp nào bán chạy, bán chậm.</li>
+      <li>Tốc độ bán vé thay đổi như thế nào theo thời gian gần đến giờ chiếu (đường cong cầu).</li>
+      <li>Loại ghế nào (VIP/ghế đôi) tỉ lệ lấp đầy cao – đầu vào cho chiến lược giá.</li>
+      <li>Đo lường hiệu quả khuyến mãi: nếu khuyến mãi ở mốc 2h trước → mốc 30 phút lấp đầy bao nhiêu?</li>
+    </ul>
+  </div>
+
+  <h2 class="biz">2. Phạm vi nghiệp vụ</h2>
+  <div class="summary-card">
+    <div class="summary-item">
+      <div class="label">Số cụm rạp được track</div>
+      <div class="value">13 cineplex <span class="badge low">live</span></div>
+      <div class="file-ref">CGV, BHD, Lotte, Galaxy, Mega GS, Cinestar, Beta, Cinemax, DCine, Starlight, NCC, Touch, Rio</div>
+    </div>
+    <div class="summary-item">
+      <div class="label">Số mốc snapshot mỗi suất</div>
+      <div class="value">6 mốc</div>
+      <div class="file-ref">120, 60, 45, 30, 15, 5 phút trước giờ chiếu</div>
+    </div>
+    <div class="summary-item">
+      <div class="label">Tần suất job chạy</div>
+      <div class="value">Cần confirm <span class="badge med">?</span></div>
+      <div class="file-ref">Lưu trong DB Oracle table JOB.INTERVAL</div>
+    </div>
+    <div class="summary-item">
+      <div class="label">Dữ liệu ghi vào đâu</div>
+      <div class="value">Oracle 1 bảng</div>
+      <div class="file-ref">BOOKING_CINEMA_SEAT_SNAPSHOT (append-only)</div>
+    </div>
+  </div>
+
+  <h2 class="biz">3. Câu chuyện nghiệp vụ – flow giản lược</h2>
+  <div class="mermaid">
+flowchart TD
+  A([⏰ Đến giờ chạy job<br/>VD: mỗi 5 phút]) --> B[Tìm các suất chiếu<br/>sắp diễn ra]
+  B --> C{Mỗi mốc<br/>120/60/45/30/15/5 phút}
+  C --> D[Hỏi rạp đối tác:<br/>'Bây giờ còn ghế nào trống?']
+  D --> E[Nhận về sơ đồ ghế]
+  E --> F[Đếm: ghế thường còn X<br/>ghế VIP còn Y<br/>ghế đôi còn Z]
+  F --> G[(Ghi DB:<br/>thời điểm + tình trạng)]
+  G --> H{Còn mốc chưa làm?}
+  H -->|còn| C
+  H -->|hết| I([✅ Done])
+  style A fill:#ba68c8,color:#fff
+  style I fill:#66bb6a,color:#000
+  style G fill:#4fc3f7,color:#000
+  </div>
+
+  <h2 class="biz">4. Dữ liệu được tạo ra trông như thế nào?</h2>
+  <div class="panel">
+    <p>Ví dụ một suất chiếu CGV phim "Inside Out 2" lúc 19:30, hôm nay job chạy:</p>
+    <table>
+      <tr><th>Mốc</th><th>Loại ghế</th><th>Tổng</th><th>Còn trống</th><th>Đã bán</th><th>Giá gốc</th><th>Giá MoMo</th></tr>
+      <tr><td>17:30 (120')</td><td>NORMAL</td><td>120</td><td>110</td><td>10</td><td>90.000</td><td>75.000</td></tr>
+      <tr><td>17:30 (120')</td><td>VIP</td><td>30</td><td>28</td><td>2</td><td>120.000</td><td>100.000</td></tr>
+      <tr><td>18:30 (60')</td><td>NORMAL</td><td>120</td><td>85</td><td>35</td><td>90.000</td><td>75.000</td></tr>
+      <tr><td>18:45 (45')</td><td>NORMAL</td><td>120</td><td>70</td><td>50</td><td>90.000</td><td>75.000</td></tr>
+      <tr><td>19:00 (30')</td><td>NORMAL</td><td>120</td><td>50</td><td>70</td><td>90.000</td><td>75.000</td></tr>
+      <tr><td>19:15 (15')</td><td>NORMAL</td><td>120</td><td>30</td><td>90</td><td>90.000</td><td>75.000</td></tr>
+      <tr><td>19:25 (5')</td><td>NORMAL</td><td>120</td><td>15</td><td>105</td><td>90.000</td><td>75.000</td></tr>
+    </table>
+    <p>→ Từ data này, BI team có thể vẽ được "đường cong bán vé" cho mọi suất chiếu, mọi phim, mọi rạp.</p>
+  </div>
+
+  <h2 class="biz">5. Rủi ro nghiệp vụ cần anh quyết định</h2>
+
+  <div class="issue error">
+    <h3><span class="tag biz">BIZ-R1</span> Có thể bỏ sót snapshot hoặc đếm trùng</h3>
+    <p><strong>Hiện trạng:</strong> Cửa sổ "rình" 1 mốc cố định 4 phút quanh thời điểm chính xác (vd mốc 60 phút = rình từ 58 đến 62 phút trước showtime).</p>
+    <p><strong>Tác động nghiệp vụ:</strong></p>
+    <ul>
+      <li>Nếu job chạy thưa hơn 4 phút → có suất chiếu sẽ không có dữ liệu ở mốc đó → đường cong cầu bị thiếu điểm.</li>
+      <li>Nếu job chạy dày hơn 4 phút → cùng 1 suất chiếu bị snapshot nhiều lần ở cùng mốc → BI báo cáo nhân đôi.</li>
+    </ul>
+    <p><strong>Câu hỏi:</strong> Job đang chạy bao lâu/lần? BI team chịu đựng được mức sai số bao nhiêu %?</p>
+  </div>
+
+  <div class="issue warn">
+    <h3><span class="tag biz">BIZ-R2</span> Không lưu rõ "mốc nào" trong dữ liệu</h3>
+    <p><strong>Hiện trạng:</strong> Bảng chỉ lưu "thời điểm ghi" (TRACKING_TIME). Để biết snapshot này thuộc mốc 60' hay 45', BI phải lấy giờ chiếu trừ giờ ghi rồi suy đoán → dễ sai khi job lệch giờ.</p>
+    <p><strong>Tác động nghiệp vụ:</strong> Báo cáo "tốc độ bán ở mốc 30 phút" có thể lẫn data từ mốc 28 phút hoặc 33 phút.</p>
+    <p><strong>Câu hỏi:</strong> Có nên thêm cột "MINUTES_BEFORE_SHOWTIME" để BI query rõ ràng hơn?</p>
+  </div>
+
+  <div class="issue warn">
+    <h3><span class="tag biz">BIZ-R3</span> Lỗi gọi rạp đối tác bị "im lặng" – không cảnh báo</h3>
+    <p><strong>Hiện trạng:</strong> Nếu CGV/BHD/... bị down hoặc rate-limit từ phía partner → request thất bại → bị nuốt log, không có alert.</p>
+    <p><strong>Tác động nghiệp vụ:</strong> Một ngày BI team mở dashboard mới phát hiện thiếu data 1 cineplex trong 2-3 tiếng → trễ phản ứng.</p>
+    <p><strong>Câu hỏi:</strong> Có cần dashboard / alert khi tỉ lệ snapshot fail vượt ngưỡng?</p>
+  </div>
+
+  <div class="issue warn">
+    <h3><span class="tag biz">BIZ-R4</span> Có thể flood partner API → bị ban tạm thời</h3>
+    <p><strong>Hiện trạng:</strong> 6 mốc chạy đồng thời → đỉnh điểm có thể 100+ request đồng thời tới hệ thống partner.</p>
+    <p><strong>Tác động nghiệp vụ:</strong> Partner có thể block IP MoMo → ảnh hưởng <em>khả năng đặt vé thực tế</em> (không chỉ tracking).</p>
+    <p><strong>Câu hỏi:</strong> Anh có thông tin về rate limit của từng partner? Có cần giảm tải bằng cách chạy lần lượt thay vì song song?</p>
+  </div>
+
+  <h2 class="biz">6. Tóm tắt cho stakeholder</h2>
+  <div class="panel">
+    <p><strong>Workflow đang hoạt động</strong> – sinh dữ liệu time-series về tốc độ bán vé cho 13 cineplex, 6 mốc thời gian.</p>
+    <p><strong>3 quyết định nghiệp vụ cần đưa ra:</strong></p>
+    <ol>
+      <li>Mức độ chấp nhận sai số / thiếu snapshot (liên quan tới việc điều chỉnh tần suất hoặc logic cửa sổ).</li>
+      <li>Có muốn nâng cấp schema để query dễ hơn không.</li>
+      <li>Có muốn đầu tư monitoring/alert không.</li>
+    </ol>
+  </div>
+
+</div>
+
+<!-- ============================================================ -->
+<!-- TECHNICAL VIEW                                                -->
+<!-- ============================================================ -->
+<div id="view-technical" class="view">
+
+  <h2 class="tech">1. Thành phần & kiến trúc</h2>
+  <table>
+    <tr><th>Class</th><th>Vai trò</th></tr>
+    <tr><td><code>BookingCinemaSeatSnapshotJob</code></td><td>Quartz job entry-point. Lấy injector từ <code>CinemaInjectorsBridge</code>, instantiate workflow, gọi <code>run()</code>.</td></tr>
+    <tr><td><code>CinemaSeatSnapshotWorkflow</code></td><td>Wrap đúng 1 task <code>CinemaSeatSnapshotTask</code>.</td></tr>
+    <tr><td><code>CinemaSeatSnapshotTask</code></td><td>Core logic: với 6 mốc phút, query DB session và gọi seat service theo batch.</td></tr>
+    <tr><td><code>BookingCinemaShowtimeInfoRepository</code></td><td>Query <code>BOOKING_CINEMA_SHOWTIME_INFO</code> theo <code>SHOW_DATE_TIME</code> range.</td></tr>
+    <tr><td><code>BookingCinemaSeatService</code></td><td>Build payload <code>GET_SEAT_PLAN</code>, gọi RabbitMQ qua <code>GetSeatTrackingProducer</code>, parse response, tính stats, lưu snapshot.</td></tr>
+    <tr><td><code>GetSeatTrackingProducer</code></td><td>RabbitMQ client gửi request đến backend cinema-brand verticle.</td></tr>
+    <tr><td><code>BatchProcessor&lt;T&gt;</code></td><td>Helper chia list thành batch + delay giữa batches.</td></tr>
+    <tr><td><code>BookingCinemaTrackingService</code></td><td>Save/update <code>BOOKING_CINEMA_SEAT_SNAPSHOT</code>.</td></tr>
+  </table>
+
+  <h2 class="tech">2. Trigger & lifecycle</h2>
+  <div class="panel">
+    <ol>
+      <li>Boot: <code>CinemaTrackingSchedulerVerticle.initVerticle()</code> →
+        <ul>
+          <li><code>CinemaInjectorsBridge.setInjector(getInjector())</code> – static service locator.</li>
+          <li><code>SELECT * FROM JOB WHERE TYPES='TRACKING' AND IS_ACTIVE=1</code>.</li>
+          <li><code>scheduler.scheduleJob(jobDetail, trigger)</code> theo <code>INTERVAL</code> seconds.</li>
+        </ul>
+      </li>
+      <li>Mỗi lần fire: <code>BookingCinemaSeatSnapshotJob.execute()</code> →
+        <ul>
+          <li><code>injector.getInstance(CinemaSeatSnapshotWorkflow.class)</code> – tạo workflow mới mỗi lần.</li>
+          <li><code>workflow.run(new MomoData())</code>.</li>
+        </ul>
+      </li>
+    </ol>
+  </div>
+
+  <h2 class="tech">3. Sequence diagram</h2>
+  <div class="mermaid">
+sequenceDiagram
+  autonumber
+  participant Q as Quartz
+  participant J as SnapshotJob
+  participant W as Workflow
+  participant T as SnapshotTask
+  participant R as Repository (Oracle)
+  participant B as BatchProcessor
+  participant S as SeatService
+  participant P as Producer (RabbitMQ)
+  participant DB as SEAT_SNAPSHOT
+
+  Q->>J: fire (interval từ JOB.INTERVAL)
+  J->>J: CinemaInjectorsBridge.getInjector()
+  J->>W: injector.getInstance(workflow)
+  W->>T: new CinemaSeatSnapshotTask()
+  Note over T: super() → injectMembers()<br/>read CINEMA_CONFIG
+  J->>W: run(new MomoData())
+  W->>T: exec(input)
+  par 6 mốc song song
+    T->>R: findByShowDateTimeRange(now+118m, now+122m)
+    R-->>T: List<ShowtimeInfoModel>
+    T->>B: processBatches(sessions, 20/batch, 2s delay)
+    loop mỗi batch 20
+      B->>S: callGetSeatProducerAndProcess(model, updateTotalSeat=false)
+      S->>P: eventBus.request(GET_SEAT_PLAN, timeout=60s)
+      P-->>S: SeatsInfo
+      S->>S: calculateSeatStatistics + halve/triple rules
+      S->>DB: INSERT N rows (1/seatType)
+    end
+  and
+    Note right of T: mốc 60', 45', 30', 15', 5'<br/>tương tự
+  end
+  T-->>W: CompositeFuture.all done
+  W-->>J: workflow done
+  J-->>Q: execute() return
+  </div>
+
+  <h2 class="tech">4. Pseudo-code <code>exec()</code></h2>
+  <pre><code>SNAPSHOT_MINUTES = [120, 60, 45, 30, 15, 5]
+
+for minutes in SNAPSHOT_MINUTES:
+    fromShowDateTime = now + (minutes - 2) * 60_000
+    toShowDateTime   = now + (minutes + 2) * 60_000
+
+    sessions = showtimeInfoRepository.findByShowDateTimeRange(from, to)
+    if empty: skip
+
+    batchProcessor.processBatches(sessions):
+        for batch of 20:
+            for session in batch (parallel):
+                seatService.callGetSeatProducerAndProcess(session, updateTotalSeat=false)
+            wait 2000ms
+
+CompositeFuture.all(6 mốc) → done</code></pre>
+
+  <h2 class="tech">5. Seat statistics – business rule per cineplex</h2>
+  <table>
+    <tr><th>Rule</th><th>Cineplex</th><th>Logic</th></tr>
+    <tr><td><code>shouldHalveCoupleSeats</code></td><td>GALAXY_V2, STARLIGHT, CINEMAX, DCINE, TOUCH</td><td>Chia 2 cho COUPLE / COUPLE_DELUXE / SWEET_BOX (1 ghế đôi = 2 ô)</td></tr>
+    <tr><td><code>shouldReCheckPriceCouple</code></td><td>STARLIGHT, CINEMAX, DCINE, TOUCH</td><td>Nhân đôi giá ghế đôi (giá lấy ra là giá/ô)</td></tr>
+    <tr><td>TRIPLE</td><td>Tất cả</td><td>Chia 3 (1 ghế triple = 3 ô)</td></tr>
+  </table>
+
+  <h2 class="tech">6. Output schema</h2>
+  <table>
+    <tr><th>Column</th><th>Giá trị</th></tr>
+    <tr><td><code>ID</code></td><td>null khi gọi → repository tự generate, luôn INSERT</td></tr>
+    <tr><td><code>SESSION_ID</code></td><td>= showtime info ID</td></tr>
+    <tr><td><code>SEAT_TYPE</code></td><td>NORMAL / VIP / COUPLE / TRIPLE / SWEET_BOX / ...</td></tr>
+    <tr><td><code>SEAT_TOTAL, SEAT_AVAILABLE, SEAT_SOLD</code></td><td>Sau khi áp dụng halve/triple</td></tr>
+    <tr><td><code>ORIGINAL_AMOUNT, MOMO_AMOUNT</code></td><td>Giá gốc + giá sau discount</td></tr>
+    <tr><td><code>TRACKING_TIME</code></td><td><code>System.currentTimeMillis()</code> lúc ghi (KHÔNG phải mốc)</td></tr>
+  </table>
+
+  <h2 class="tech">7. Technical issues</h2>
+
+  <div class="issue error">
+    <h3><span class="tag tech">TECH-1</span> Window ±2 phút hardcode</h3>
+    <p><code>fromShowDateTime = now + (minutes - 2)*60_000</code> → width 4 phút. Không sync với Quartz interval → miss / duplicate.</p>
+    <p><strong>Fix đề xuất:</strong> width = max(Quartz interval, 4 phút) + 1 phút buffer, hoặc đổi sang "since last snapshot" strategy với <code>last_run_at</code> cache.</p>
+  </div>
+
+  <div class="issue error">
+    <h3><span class="tag tech">TECH-2</span> Snapshot luôn INSERT, không có natural key</h3>
+    <p>Model không set <code>ID</code> → <code>saveOrUpdateSeatSnapshot</code> luôn fallback <code>create</code>. Không có UNIQUE constraint (sessionId, seatType, mốc) → duplicate row khi job overlap.</p>
+    <p><strong>Fix đề xuất:</strong> thêm cột <code>MINUTES_BEFORE_SHOWTIME</code> + unique index (SESSION_ID, SEAT_TYPE, MINUTES_BEFORE_SHOWTIME).</p>
+  </div>
+
+  <div class="issue warn">
+    <h3><span class="tag tech">TECH-3</span> 6 mốc parallel → peak 120 concurrent EB requests</h3>
+    <p>6 mốc × 20 batch parallel = 120 request đồng thời tới <code>GetSeatTrackingProducer</code>. RabbitMQ / partner API có thể bị flood.</p>
+    <p><strong>Fix đề xuất:</strong></p>
+    <ul>
+      <li>Option A: serial 6 mốc.</li>
+      <li>Option B: global semaphore (vd <code>Vertx.executeBlocking</code> với pool size = 50).</li>
+      <li>Option C: group theo cineplex, mỗi cineplex tự rate-limit.</li>
+    </ul>
+  </div>
+
+  <div class="issue warn">
+    <h3><span class="tag tech">TECH-4</span> Workflow 1-task – abstraction dư thừa</h3>
+    <p><code>CinemaSeatSnapshotWorkflow</code> chỉ wrap 1 task. <code>addTask + serialRun</code> machinery là overhead. Trừ khi sắp add task khác (pre-warm, post-aggregate).</p>
+    <p><strong>Fix đề xuất:</strong> xoá workflow, gọi task trực tiếp từ Job. Hoặc giữ + add inline task post-aggregate (vd: flush metric counter).</p>
+  </div>
+
+  <div class="issue warn">
+    <h3><span class="tag tech">TECH-5</span> Constructor injection magic</h3>
+    <p>Code:</p>
+    <pre><code>public CinemaSeatSnapshotTask() {
+    super(name);                                                   // → injectMembers(this)
+    Vertx vertx = CinemaInjectorsBridge.getInjector()
+                      .getInstance(Vertx.class);                   // service locator
+    JsonObject cfg = new JsonObject(
+        momoConfig.getMiscByMainKey("CINEMA_CONFIG", "{}"));       // dùng momoConfig đã inject
+    this.batchProcessor = new BatchProcessor&lt;&gt;(vertx, ...);
+}</code></pre>
+    <ul>
+      <li><code>MomoTask</code> super constructor đã có 1 instance <code>momoConfig</code> private final → subclass khai báo lại <code>@Inject MomoConfig momoConfig</code> tạo ra instance thứ 2 → confusing.</li>
+      <li>Phụ thuộc <code>CinemaInjectorsBridge</code> đã được set.</li>
+      <li>Workflow instance hoá lại mỗi lần job fire → mất chi phí re-inject.</li>
+    </ul>
+    <p><strong>Fix đề xuất:</strong> Refactor <code>@Inject Vertx</code> + chuyển read config sang đầu <code>exec()</code> (lazy, refresh-able).</p>
+  </div>
+
+  <div class="issue warn">
+    <h3><span class="tag tech">TECH-6</span> <code>BatchProcessor</code> swallow exception</h3>
+    <p><code>.recover(throwable -&gt; ... promise.complete())</code> → workflow luôn báo success kể cả khi 100% batch fail.</p>
+    <p><strong>Fix đề xuất:</strong></p>
+    <ul>
+      <li>Thêm Prometheus counter <code>cinema_tracking_snapshot_failed_total{cineplex, minutes_before}</code>.</li>
+      <li>Optional: nếu fail rate vượt ngưỡng → propagate fail lên Quartz để Quartz log/alert.</li>
+    </ul>
+  </div>
+
+  <div class="issue warn">
+    <h3><span class="tag tech">TECH-7</span> <code>SNAPSHOT_MINUTES</code> hardcode</h3>
+    <p>Trong khi <code>BATCH_SIZE</code> và <code>BATCH_DELAY_MS</code> đã đọc từ <code>CINEMA_CONFIG</code> → inconsistent.</p>
+    <p><strong>Fix đề xuất:</strong> đọc từ <code>CINEMA_CONFIG.SNAPSHOT_MINUTES</code> array, fallback default.</p>
+  </div>
+
+  <div class="issue ok">
+    <h3><span class="tag tech">TECH-OK</span> <code>updateTotalSeat=false</code> đúng intent</h3>
+    <p>Snapshot không đụng vào <code>TOTAL_SEAT</code> của <code>SHOWTIME_INFO</code> → đúng (TOTAL_SEAT do showtime tracking flow phụ trách).</p>
+    <p><strong>Nâng cao:</strong> thêm log warning khi <code>totalSeats</code> tính được lệch khỏi <code>SHOWTIME_INFO.TOTAL_SEAT</code> &gt; 5% → báo hiệu partner đổi sơ đồ ghế.</p>
+  </div>
+
+  <h2 class="tech">8. Config & constants</h2>
+  <table>
+    <tr><th>Key / Constant</th><th>Nguồn</th><th>Default</th><th>Ý nghĩa</th></tr>
+    <tr><td><code>SNAPSHOT_MINUTES</code></td><td>Hardcode</td><td>[120, 60, 45, 30, 15, 5]</td><td>Mốc snapshot trước showtime</td></tr>
+    <tr><td><code>BATCH_SIZE</code></td><td><code>CINEMA_CONFIG.BATCH_SIZE</code></td><td>20</td><td>Session parallel / batch</td></tr>
+    <tr><td><code>BATCH_DELAY_MS</code></td><td><code>CINEMA_CONFIG.BATCH_DELAY_MS</code></td><td>2000</td><td>Delay giữa 2 batch (ms)</td></tr>
+    <tr><td><code>EVENT_BUS_REQUEST_TIMEOUT_MS</code></td><td>Hardcode</td><td>60000</td><td>Timeout request producer</td></tr>
+    <tr><td>Window width</td><td>Hardcode</td><td>4 phút (±2)</td><td>Khoảng query SHOW_DATE_TIME</td></tr>
+    <tr><td>Quartz interval</td><td><code>JOB.INTERVAL</code> Oracle</td><td>?</td><td>Tần suất chạy – cần confirm</td></tr>
+  </table>
+
+  <h2 class="tech">9. Mapping Tech-issue ↔ Business-risk</h2>
+  <table>
+    <tr><th>Technical</th><th>Tác động Business</th></tr>
+    <tr><td>TECH-1 Window hardcode</td><td>BIZ-R1 Miss / đếm trùng snapshot</td></tr>
+    <tr><td>TECH-2 Snapshot luôn INSERT</td><td>BIZ-R1 (duplicate row) + BIZ-R2 (khó query mốc)</td></tr>
+    <tr><td>TECH-3 6 mốc parallel</td><td>BIZ-R4 Flood partner</td></tr>
+    <tr><td>TECH-6 Swallow exception</td><td>BIZ-R3 Lỗi im lặng</td></tr>
+    <tr><td>TECH-7 SNAPSHOT_MINUTES hardcode</td><td>Khi BIZ muốn thêm mốc (vd 240', 1') phải redeploy</td></tr>
+  </table>
+
+</div>
+
+<!-- ============================================================ -->
+<!-- REVENUE ANALYSIS VIEW                                         -->
+<!-- ============================================================ -->
+<div id="view-revenue" class="view">
+
+  <h2 class="rev">1. Use case anh yêu cầu</h2>
+  <div class="panel">
+    <p><strong>Scenario:</strong> Hôm nay là ngày 1. Anh muốn biết doanh thu thị trường (estimate) của <em>từng phim, từng rạp, từng ngày</em> cho ngày 1, 2, 3, 4, 5 (và xa hơn nếu phim hot).</p>
+    <p><strong>Confirmed parameters:</strong></p>
+    <ul>
+      <li>📅 Horizon: <strong>7 ngày</strong> cho phim thường, <strong>14 ngày</strong> cho phim hot</li>
+      <li>⏱️ Tần suất snapshot pre-sale: <strong>mỗi 4 giờ</strong></li>
+      <li>💵 Doanh thu = <code>SEAT_SOLD × MOMO_AMOUNT</code> (giá MoMo) <em>+ tracking song song</em> <code>SEAT_SOLD × ORIGINAL_AMOUNT</code> (giá rạp) để so sánh</li>
+    </ul>
+  </div>
+
+  <h2 class="rev">2. Diagnosis hệ thống hiện tại</h2>
+  <table>
+    <tr><th>Yêu cầu</th><th>Hệ thống hiện tại</th><th>Verdict</th></tr>
+    <tr>
+      <td>Có showtime của 7–14 ngày tới?</td>
+      <td><code>CINEMA_CONFIG.SESSION_CACHE_CONFIG</code> default = 1 ngày</td>
+      <td><span class="tag warn">CHƯA</span> – config-only fix</td>
+    </tr>
+    <tr>
+      <td>Có snapshot ghế trong giai đoạn pre-sale (cách showtime > 2 giờ)?</td>
+      <td><code>CinemaSeatSnapshotWorkflow</code> chỉ snapshot 120/60/45/30/15/5 phút trước showtime</td>
+      <td><span class="tag bug">KHÔNG</span> – cần job mới</td>
+    </tr>
+    <tr>
+      <td>Có cột giúp query theo show_date dễ?</td>
+      <td>Phải JOIN <code>SEAT_SNAPSHOT × SHOWTIME_INFO</code></td>
+      <td><span class="tag warn">CHẬM</span> – cần denormalize</td>
+    </tr>
+    <tr>
+      <td>Phân biệt phim hot vs phim thường?</td>
+      <td>Không có flag</td>
+      <td><span class="tag bug">THIẾU</span> – cần config/flag</td>
+    </tr>
+    <tr>
+      <td>Aggregation layer (daily revenue per film/cinema)?</td>
+      <td>Không có</td>
+      <td><span class="tag warn">THIẾU</span> – cần MV hoặc query view</td>
+    </tr>
+  </table>
+
+  <h2 class="rev">3. Kiến trúc đề xuất</h2>
+  <div class="mermaid">
+flowchart TD
+  subgraph Trigger["⏱️ Triggers"]
+    T1[BookingCinemaShowtimeTrackingJob<br/>existing - sync sessions]
+    T2[BookingCinemaPreSaleSnapshotJob<br/>🆕 NEW - every 4h]
+    T3[BookingCinemaSeatSnapshotJob<br/>existing - pre-showtime mốc]
+  end
+  subgraph Sync["📥 Sync layer"]
+    S1[CinemaStoreBookingShowtimeInfoTask<br/>✏️ SESSION_CACHE_CONFIG = 7 / 14]
+    S1 --> SH[(SHOWTIME_INFO<br/>+ IS_HOT_FILM)]
+  end
+  subgraph Snapshot["📸 Snapshot layer"]
+    P1[CinemaPreSaleSnapshotWorkflow 🆕<br/>Query session WHERE<br/>SHOW_DATE between today+today+horizon]
+    P1 --> P2[BookingCinemaSeatService<br/>callGetSeatProducerAndProcess<br/>snapshotType=PRE_SALE]
+    P2 --> SS[(SEAT_SNAPSHOT<br/>+ SNAPSHOT_TYPE<br/>+ HOURS_BEFORE_SHOWTIME<br/>+ SHOW_DATE)]
+    P3[CinemaSeatSnapshotTask<br/>snapshotType=PRE_SHOWTIME] --> SS
+  end
+  subgraph Aggregate["📊 Aggregation layer"]
+    MV[MV_CINEMA_REVENUE_DAILY 🆕<br/>refresh hourly]
+    SS --> MV
+    SH --> MV
+  end
+  subgraph Output["📈 Output"]
+    BI[BI Dashboard / API<br/>doanh thu theo film, cinema, day]
+    MV --> BI
+  end
+  T1 --> S1
+  T2 --> P1
+  T3 --> P3
+
+  style T2 fill:#ff7043,color:#fff
+  style P1 fill:#ff7043,color:#fff
+  style MV fill:#ff7043,color:#fff
+  style SH fill:#66bb6a,color:#000
+  style SS fill:#66bb6a,color:#000
+  </div>
+
+  <h2 class="rev">4. Schema changes</h2>
+
+  <h3>4.1. Mở rộng <code>BOOKING_CINEMA_SEAT_SNAPSHOT</code></h3>
+  <pre><code>ALTER TABLE BOOKING_CINEMA_SEAT_SNAPSHOT ADD (
+  SNAPSHOT_TYPE          VARCHAR2(20),   -- 'PRE_SALE' | 'PRE_SHOWTIME' | 'POST_CREATE'
+  HOURS_BEFORE_SHOWTIME  NUMBER,         -- giờ cách showtime tại thời điểm snapshot
+  SHOW_DATE              VARCHAR2(10)    -- 'YYYY-MM-DD', denormalize từ SHOWTIME_INFO
+);
+
+-- Composite index để query nhanh theo ngày + type
+CREATE INDEX IDX_SEAT_SNAPSHOT_REVENUE
+  ON BOOKING_CINEMA_SEAT_SNAPSHOT (SHOW_DATE, SNAPSHOT_TYPE, SESSION_ID, SEAT_TYPE);
+
+-- Partition by SHOW_DATE (range partition by month) để giữ table không phình
+ALTER TABLE BOOKING_CINEMA_SEAT_SNAPSHOT MODIFY
+  PARTITION BY RANGE (SHOW_DATE) (
+    PARTITION P_2026_05 VALUES LESS THAN ('2026-06-01'),
+    PARTITION P_2026_06 VALUES LESS THAN ('2026-07-01'),
+    ...
+  );</code></pre>
+
+  <h3>4.2. Mở rộng <code>BOOKING_CINEMA_SHOWTIME_INFO</code></h3>
+  <pre><code>ALTER TABLE BOOKING_CINEMA_SHOWTIME_INFO ADD (
+  IS_HOT_FILM    NUMBER(1) DEFAULT 0    -- 0 = phim thường, 1 = phim hot
+);
+
+-- Sync từ bảng FILM hoặc CINEMA_CONFIG.HOT_FILM_IDS
+UPDATE BOOKING_CINEMA_SHOWTIME_INFO
+   SET IS_HOT_FILM = 1
+ WHERE FILM_MOMO_ID IN (SELECT ID FROM FILM WHERE IS_HOT = 1);</code></pre>
+
+  <p class="file-ref">💡 Hot film detection options: (a) flag thủ công trong FILM table, (b) auto: phim có pre-sale velocity > X vé/giờ ở ngày 7+, (c) config-based: <code>CINEMA_CONFIG.HOT_FILM_IDS = [123, 456, 789]</code>. Đề xuất (c) cho phase 1, đơn giản nhất.</p>
+
+  <h2 class="rev">5. Code changes – Pre-Sale Snapshot Job</h2>
+
+  <h3>5.1. <code>BookingCinemaPreSaleSnapshotJob.java</code> <span class="tag new">NEW</span></h3>
+  <pre><code>public class BookingCinemaPreSaleSnapshotJob implements Job {
+    @Override
+    public void execute(JobExecutionContext context) throws JobExecutionException {
+        try {
+            Injector injector = CinemaInjectorsBridge.getInjector();
+            if (injector == null) throw new JobExecutionException("Injector is null");
+
+            CinemaPreSaleSnapshotWorkflow wf =
+                injector.getInstance(CinemaPreSaleSnapshotWorkflow.class);
+            wf.run(new MomoData());
+        } catch (Exception e) {
+            throw new JobExecutionException(e);
+        }
+    }
+}</code></pre>
+
+  <h3>5.2. <code>CinemaPreSaleSnapshotWorkflow.java</code> <span class="tag new">NEW</span></h3>
+  <pre><code>public class CinemaPreSaleSnapshotWorkflow extends CinemaWorkflow {
+    public CinemaPreSaleSnapshotWorkflow() {
+        super(CinemaPreSaleSnapshotWorkflow.class.getSimpleName());
+        addTask(new CinemaPreSaleSnapshotTask());
+    }
+}</code></pre>
+
+  <h3>5.3. <code>CinemaPreSaleSnapshotTask.java</code> <span class="tag new">NEW</span></h3>
+  <pre><code>public class CinemaPreSaleSnapshotTask extends CinemaTask {
+
+    private static final int HORIZON_DAYS_NORMAL = 7;
+    private static final int HORIZON_DAYS_HOT    = 14;
+    private static final long MIN_BUFFER_HOURS   = 2;  // bỏ qua session < 2h (Snapshot job lo)
+    private static final int BATCH_SIZE          = 20;
+    private static final long BATCH_DELAY_MS     = 2000L;
+
+    @Inject private BookingCinemaShowtimeInfoRepository repository;
+    @Inject private BookingCinemaSeatService seatService;
+    @Inject private MomoConfig momoConfig;
+
+    @Override
+    protected void exec(MomoData input, Handler&lt;MomoData&gt; whenDone) {
+        JsonObject cfg = new JsonObject(momoConfig.getMiscByMainKey("CINEMA_CONFIG", "{}"));
+        int horizonNormal = cfg.getInteger("PRE_SALE_HORIZON_NORMAL", HORIZON_DAYS_NORMAL);
+        int horizonHot    = cfg.getInteger("PRE_SALE_HORIZON_HOT",    HORIZON_DAYS_HOT);
+
+        long now           = System.currentTimeMillis();
+        long fromShowtime  = now + MIN_BUFFER_HOURS * 3600 * 1000L;
+        long toShowtimeNormal = now + horizonNormal * 86400 * 1000L;
+        long toShowtimeHot    = now + horizonHot    * 86400 * 1000L;
+
+        // Query: phim thường lấy đến ngày 7, phim hot lấy đến ngày 14
+        Future&lt;List&lt;BookingCinemaShowtimeInfoModel&gt;&gt; normalF =
+            repository.findPreSaleSessions(fromShowtime, toShowtimeNormal, /*isHot*/ 0);
+        Future&lt;List&lt;BookingCinemaShowtimeInfoModel&gt;&gt; hotF =
+            repository.findPreSaleSessions(fromShowtime, toShowtimeHot,    /*isHot*/ 1);
+
+        CompositeFuture.all(normalF, hotF).compose(cf -&gt; {
+            List&lt;BookingCinemaShowtimeInfoModel&gt; all = new ArrayList&lt;&gt;();
+            all.addAll(normalF.result());
+            all.addAll(hotF.result());
+            logger.info(input, "Pre-sale snapshot for " + all.size() + " sessions");
+
+            return batchProcessor.processBatches(input, all, model -&gt;
+                seatService.callGetSeatProducerAndProcess(
+                    input, model, /*updateTotalSeat*/ false, SnapshotType.PRE_SALE)
+            );
+        }).onComplete(ar -&gt; whenDone.handle(input));
+    }
+}</code></pre>
+
+  <h3>5.4. Sửa <code>BookingCinemaSeatService</code></h3>
+  <pre><code>// Overload mới
+public Future&lt;Void&gt; callGetSeatProducerAndProcess(
+        MomoData input, BookingCinemaShowtimeInfoModel model,
+        boolean updateTotalSeat, SnapshotType snapshotType) {
+    // ... logic cũ ...
+    // Khi build seatSnapshot:
+    seatSnapshot.setSnapshotType(snapshotType.name());
+    long hoursBeforeShowtime = (model.getShowDateTime() - System.currentTimeMillis()) / 3600_000L;
+    seatSnapshot.setHoursBeforeShowtime((int) hoursBeforeShowtime);
+    seatSnapshot.setShowDate(model.getShowDate());
+}</code></pre>
+
+  <h3>5.5. Register Quartz job vào Oracle</h3>
+  <pre><code>INSERT INTO JOB (JOB_NAME, JOB_CLASS, INTERVAL, TYPES, IS_ACTIVE) VALUES (
+  'PRE_SALE_SNAPSHOT',
+  'com.mservice.cinema.tracking.application.job.BookingCinemaPreSaleSnapshotJob',
+  14400,    -- 4 giờ = 14400 giây
+  'TRACKING',
+  1
+);</code></pre>
+
+  <h3>5.6. Update <code>CINEMA_CONFIG</code></h3>
+  <pre><code>{
+  "SESSION_CACHE_CONFIG": {
+    "BHD": 14, "CGV": 14, "GALAXY_V2": 14, "MEGA_GS": 14,
+    "LOTTE_TICKET": 14, "CINESTAR": 14, "BETA": 14,
+    "CINEMAX": 14, "DCINE": 14, "STARLIGHT": 14,
+    "NCC": 14, "TOUCH": 14, "RIO": 14
+  },
+  "PRE_SALE_HORIZON_NORMAL": 7,
+  "PRE_SALE_HORIZON_HOT": 14,
+  "HOT_FILM_IDS": [12345, 67890, 11111],
+  "BATCH_SIZE": 20,
+  "BATCH_DELAY_MS": 2000
+}</code></pre>
+
+  <h2 class="rev">6. Materialized View – aggregation layer</h2>
+  <pre><code>CREATE MATERIALIZED VIEW MV_CINEMA_REVENUE_DAILY
+  REFRESH FORCE ON DEMAND  -- refresh bởi job riêng mỗi 1h
+AS
+WITH latest_pre_sale AS (
+  SELECT SESSION_ID, SEAT_TYPE, SEAT_SOLD,
+         MOMO_AMOUNT, ORIGINAL_AMOUNT, SHOW_DATE, HOURS_BEFORE_SHOWTIME,
+         ROW_NUMBER() OVER (
+           PARTITION BY SESSION_ID, SEAT_TYPE
+           ORDER BY TRACKING_TIME DESC
+         ) rn
+    FROM BOOKING_CINEMA_SEAT_SNAPSHOT
+   WHERE SNAPSHOT_TYPE IN ('PRE_SALE', 'PRE_SHOWTIME')
+)
+SELECT lp.SHOW_DATE,
+       i.CINEPLEX,
+       i.CINEMA_ID,
+       i.CINEMA_NAME,
+       i.FILM_MOMO_ID,
+       i.FILM_NAME,
+       i.IS_HOT_FILM,
+       SUM(lp.SEAT_SOLD * lp.MOMO_AMOUNT)              AS revenue_momo,
+       SUM(lp.SEAT_SOLD * lp.ORIGINAL_AMOUNT)          AS revenue_original,
+       SUM(lp.SEAT_SOLD)                                AS tickets_sold,
+       COUNT(DISTINCT lp.SESSION_ID)                    AS session_count,
+       MIN(lp.HOURS_BEFORE_SHOWTIME)                    AS hours_to_nearest_showtime,
+       SYSDATE                                          AS last_refreshed_at
+  FROM latest_pre_sale lp
+  JOIN BOOKING_CINEMA_SHOWTIME_INFO i ON i.ID = lp.SESSION_ID
+ WHERE lp.rn = 1
+ GROUP BY lp.SHOW_DATE, i.CINEPLEX, i.CINEMA_ID, i.CINEMA_NAME,
+          i.FILM_MOMO_ID, i.FILM_NAME, i.IS_HOT_FILM;</code></pre>
+
+  <h2 class="rev">7. Query doanh thu của anh – sau khi áp dụng</h2>
+  <pre><code>-- Doanh thu pre-sale từ ngày 1 → ngày 14 (cho phim hot) / ngày 7 (phim thường)
+SELECT SHOW_DATE,
+       FILM_NAME,
+       CINEMA_NAME,
+       CINEPLEX,
+       IS_HOT_FILM,
+       revenue_momo,
+       tickets_sold,
+       session_count
+  FROM MV_CINEMA_REVENUE_DAILY
+ WHERE SHOW_DATE BETWEEN '2026-05-27' AND '2026-06-09'
+   AND FILM_MOMO_ID = :selected_film    -- optional filter
+ ORDER BY SHOW_DATE, revenue_momo DESC;</code></pre>
+
+  <h3>Sample output</h3>
+  <table>
+    <tr><th>SHOW_DATE</th><th>FILM_NAME</th><th>CINEMA_NAME</th><th>HOT?</th><th>Revenue (MoMo)</th><th>Tickets</th><th>Sessions</th></tr>
+    <tr><td>2026-05-27 (ngày 1)</td><td>Inside Out 2</td><td>CGV Vincom Đồng Khởi</td><td>🔥</td><td>12,500,000</td><td>167</td><td>6</td></tr>
+    <tr><td>2026-05-28 (ngày 2)</td><td>Inside Out 2</td><td>CGV Vincom Đồng Khởi</td><td>🔥</td><td>9,800,000</td><td>131</td><td>8</td></tr>
+    <tr><td>2026-05-29 (ngày 3)</td><td>Inside Out 2</td><td>CGV Vincom Đồng Khởi</td><td>🔥</td><td>5,400,000</td><td>72</td><td>8</td></tr>
+    <tr><td>2026-05-30 (ngày 4)</td><td>Inside Out 2</td><td>CGV Vincom Đồng Khởi</td><td>🔥</td><td>3,200,000</td><td>43</td><td>8</td></tr>
+    <tr><td>2026-05-31 (ngày 5)</td><td>Inside Out 2</td><td>CGV Vincom Đồng Khởi</td><td>🔥</td><td>1,800,000</td><td>24</td><td>8</td></tr>
+    <tr><td>2026-06-02 (ngày 7)</td><td>Inside Out 2</td><td>CGV Vincom Đồng Khởi</td><td>🔥</td><td>600,000</td><td>8</td><td>8</td></tr>
+    <tr><td>2026-06-09 (ngày 14)</td><td>Inside Out 2</td><td>CGV Vincom Đồng Khởi</td><td>🔥</td><td>100,000</td><td>1</td><td>8</td></tr>
+    <tr><td>2026-05-27 (ngày 1)</td><td>Bad Boys 4</td><td>BHD Star Bitexco</td><td>—</td><td>4,200,000</td><td>56</td><td>3</td></tr>
+    <tr><td>2026-05-28 (ngày 2)</td><td>Bad Boys 4</td><td>BHD Star Bitexco</td><td>—</td><td>2,100,000</td><td>28</td><td>3</td></tr>
+    <tr><td>2026-06-02 (ngày 7)</td><td>Bad Boys 4</td><td>BHD Star Bitexco</td><td>—</td><td>350,000</td><td>5</td><td>3</td></tr>
+  </table>
+
+  <h2 class="rev">8. Phase rollout</h2>
+  <table>
+    <tr><th>Phase</th><th>Task</th><th>Effort</th><th>Phụ thuộc</th></tr>
+    <tr>
+      <td><strong>P0</strong> <span class="tag info">CONFIG</span></td>
+      <td>Update <code>CINEMA_CONFIG.SESSION_CACHE_CONFIG</code> = 14 cho tất cả cineplex<br/>Add <code>HOT_FILM_IDS</code>, <code>PRE_SALE_HORIZON_*</code></td>
+      <td>&lt; 1h</td>
+      <td>—</td>
+    </tr>
+    <tr>
+      <td><strong>P1</strong> <span class="tag info">DB</span></td>
+      <td>ALTER TABLE thêm 3 cột + index<br/>ALTER SHOWTIME_INFO thêm <code>IS_HOT_FILM</code></td>
+      <td>1-2h</td>
+      <td>P0</td>
+    </tr>
+    <tr>
+      <td><strong>P2</strong> <span class="tag info">CODE</span></td>
+      <td>Sửa <code>BookingCinemaSeatService</code> nhận <code>snapshotType</code><br/>Tạo enum <code>SnapshotType</code></td>
+      <td>0.5d</td>
+      <td>P1</td>
+    </tr>
+    <tr>
+      <td><strong>P3</strong> <span class="tag new">NEW</span></td>
+      <td>Tạo <code>BookingCinemaPreSaleSnapshotJob</code> + workflow + task<br/>Register Quartz job</td>
+      <td>1-1.5d</td>
+      <td>P2</td>
+    </tr>
+    <tr>
+      <td><strong>P4</strong> <span class="tag new">NEW</span></td>
+      <td>Tạo MV + refresh job (mỗi 1h)</td>
+      <td>0.5d</td>
+      <td>P3 (chờ data đầu tiên)</td>
+    </tr>
+    <tr>
+      <td><strong>P5</strong> <span class="tag info">API</span></td>
+      <td>REST endpoint <code>GET /api/cinema/revenue?from=&to=&filmId=</code> hoặc dashboard</td>
+      <td>Tùy nhu cầu</td>
+      <td>P4</td>
+    </tr>
+  </table>
+  <p><strong>Total infra: ~3-4 ngày dev + 1 day test.</strong></p>
+
+  <h2 class="rev">9. Cost & monitoring</h2>
+  <div class="panel">
+    <p><strong>Tăng tải dự kiến cho partner API:</strong></p>
+    <ul>
+      <li>Job mới chạy <strong>mỗi 4h</strong> (6 lần/ngày).</li>
+      <li>Giả sử mỗi cineplex có ~50 session/ngày × 14 ngày = <strong>700 session/cineplex</strong>.</li>
+      <li>13 cineplex × 700 = ~<strong>9,100 request</strong>/lần job chạy = ~<strong>54,600 request/ngày</strong>.</li>
+      <li>Cộng với 2 job hiện có → ước tính tổng ~<strong>70k–100k request/ngày</strong> tới các backend cinema-brand.</li>
+    </ul>
+    <p><strong>Recommendations:</strong></p>
+    <ul>
+      <li>⚠️ Confirm partner API có chịu được rate này không trước khi enable.</li>
+      <li>📊 Thêm Prometheus counter <code>cinema_presale_snapshot_total{cineplex, status, is_hot}</code>.</li>
+      <li>🚨 Alert khi fail rate &gt; 5% trong 1 giờ.</li>
+      <li>💾 Estimate storage: 13 cineplex × 700 session × 5 seatType × 6 snapshot/ngày = <strong>~270k row/ngày</strong>. Sau 1 năm: ~100M row → BẮT BUỘC partition by SHOW_DATE.</li>
+      <li>🗑️ Retention policy: 90 ngày live trong table chính, archive sang S3/cold storage sau đó.</li>
+    </ul>
+  </div>
+
+  <h2 class="rev">10. Câu hỏi mở</h2>
+  <ol>
+    <li><strong>Hot film detection:</strong> dùng config thủ công (HOT_FILM_IDS) hay auto-detect (velocity-based)? Em đề xuất config thủ công cho phase 1.</li>
+    <li><strong>Refresh MV:</strong> mỗi 1h đủ chưa? Hay realtime với on-commit?</li>
+    <li><strong>Compare với MoMo revenue:</strong> sau này có muốn JOIN thêm với transaction MoMo để biết market share không? Nếu có → cần thêm 1 MV thứ 2.</li>
+    <li><strong>Granularity:</strong> hiện đề xuất aggregate daily. Có cần hourly không (vd: peak hour insight)?</li>
+    <li><strong>Retroactive:</strong> data của các ngày trong quá khứ có cần backfill không? (Hiện tại chỉ có snapshot từ thời điểm deploy job mới.)</li>
+  </ol>
+
+</div>
+
+<hr style="border-color: var(--border); margin-top: 48px;" />
+<p class="file-ref">Switch giữa Business / Technical / Revenue Analysis bằng tab phía trên.</p>
+
+<script>
+  mermaid.initialize({
+    startOnLoad: true,
+    theme: 'default',
+    sequence: { actorMargin: 60, width: 150, messageFontSize: 13 },
+    flowchart: { htmlLabels: true, curve: 'basis' }
+  });
+
+  // Tab switcher
+  document.querySelectorAll('.tab').forEach(tab => {
+    tab.addEventListener('click', () => {
+      const view = tab.dataset.view;
+      document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+      document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+      tab.classList.add('active');
+      document.getElementById('view-' + view).classList.add('active');
+      // Re-render mermaid in newly visible tab if needed
+      mermaid.run();
+    });
+  });
+</script>
+
+</body>
+</html>
